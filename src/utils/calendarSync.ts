@@ -150,9 +150,13 @@ export const buildCompactClassList = (
   classes: ClassSession[] = [],
   students: Record<string, Student> = {}
 ): CompactClassItem[] => {
+  // Ventana: desde hace 45 días en adelante, ordenado cronológicamente.
+  // Antes se cortaba a las primeras 150 clases SIN ordenar, así que las más nuevas (p. ej. diciembre) se perdían.
+  const cutoff = new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString().split('T')[0];
   return classes
-    .filter((c) => c.status !== 'cancelled')
-    .slice(0, 150)
+    .filter((c) => c.status !== 'cancelled' && (c.date || '') >= cutoff)
+    .sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || '')))
+    .slice(0, 600)
     .map((c) => {
       const student = students[c.studentId];
       const studentName = student ? `${student.firstName} ${student.lastName}`.trim() : 'Alumno';
